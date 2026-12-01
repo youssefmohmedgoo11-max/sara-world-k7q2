@@ -89,7 +89,7 @@ h1 .nm{color:var(--gold)}
 <canvas id="fx"></canvas>
 <div id="msg"><div class="card" id="card"><h2 id="mt"></h2><div class="txt" id="mx"></div><button class="back" id="bk">ارجعي لعالمي</button></div></div>
 
-<script src="messages.js"></script>
+<script src="messages.js?v=3"></script>
 <script>
 (function(){
 const W=window.WORLD, $=s=>document.querySelector(s);
@@ -119,7 +119,12 @@ requestAnimationFrame(loop);
 const stage=$('#stage'),prog=$('#prog');
 const pos=[[70,24],[28,34],[68,47],[30,60],[66,73],[34,87]];
 const sizes=[104,92,112,96,108,100];
-const visited=new Set(JSON.parse(localStorage.getItem('sara_visited')||'[]'));
+const KEY='sara_progress_v3';try{localStorage.removeItem('sara_visited')}catch(e){}
+if(/[?&]reset=1/.test(location.search)){try{localStorage.removeItem(KEY)}catch(e){}history.replaceState(null,'',location.pathname)}
+let saved=[];try{saved=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){}
+const visited=new Set();
+// ordered: only count a place if all before it were visited too
+for(const p of W.places){if(saved.includes(p.id))visited.add(p.id);else break}
 function mk(p,i,secret){
  const b=document.createElement('button');b.className='place'+(secret?' secret':'');
  const hu=p.hue[0],c1=`hsl(${hu},70%,72%)`,c2=`hsl(${hu},55%,38%)`,g=`hsla(${hu},90%,70%,.55)`;
@@ -178,17 +183,23 @@ function typeText(el,paras){clearTimeout(typeTimer);el.innerHTML='';let pi=0,ci=
   if(ci<t.length){ci++;const ch=t[ci-1];typeTimer=setTimeout(step,/[.،,؟!…]/.test(ch)?260:rnd(38,70))}
   else{pi++;ci=0;if(pi<paras.length){cur=document.createElement('p');el.appendChild(cur)}typeTimer=setTimeout(step,500)}})()}
 function openMsg(p,secret){
+ const idx=W.places.findIndex(x=>x.id===p.id);
+ if(secret){if(visited.size<W.places.length)return}
+ else if(idx>0&&!visited.has(W.places[idx-1].id))return;
+
  const card=$('#card');const [hu,s,l]=p.hue;
  const rgb=hsl2rgb(hu,s,l);card.style.setProperty('--bg',rgb.join(','));card.style.setProperty('--ac',p.accent);
  $('#mt').textContent=p.title;
  $('#msg').style.background=`radial-gradient(ellipse at 50% 30%,hsla(${hu},${s}%,${l+8}%,.78),rgba(4,5,16,.93))`;
  $('#msg').classList.add('on');mode=p.fx;parts=[];acc=p.accent;fxOn=true;fx.classList.add('on');requestAnimationFrame(floop);
  setTimeout(()=>typeText($('#mx'),p.text),900);
- if(!secret){visited.add(p.id);localStorage.setItem('sara_visited',JSON.stringify([...visited]))}
+ if(!secret){visited.add(p.id);localStorage.setItem(KEY,JSON.stringify([...visited]))}
  card.scrollTop=0}
 function close(){clearTimeout(typeTimer);$('#msg').classList.remove('on');fx.classList.remove('on');setTimeout(()=>{fxOn=false},1500);refresh()}
 $('#bk').onclick=close;addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 function hsl2rgb(h,s,l){s/=100;l/=100;const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1)));return[Math.round(f(0)*255),Math.round(f(8)*255),Math.round(f(4)*255)]}
 })();
+
+(function(){let n=0,t;const ti=document.querySelector('.title');ti.style.pointerEvents='auto';ti.addEventListener('click',()=>{n++;clearTimeout(t);t=setTimeout(()=>n=0,900);if(n>=5){try{localStorage.removeItem('sara_progress_v3')}catch(e){}location.reload()}})})();
 </script>
 </body></html>
